@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nihongo Memory Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Pantallas */
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Pantalla de Inicio */
+        #start-btn {
+            font-size: 4rem;
+            font-weight: 800;
+            color: #d62828;
+            background-color: #ffffff;
+            border: 8px solid #d62828;
+            border-radius: 50px;
+            padding: 20px 60px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(214, 40, 40, 0.2);
+            transition: transform 0.2s, background-color 0.2s, color 0.2s;
+        }
+
+        #start-btn:hover {
+            transform: scale(1.05);
+            background-color: #d62828;
+            color: #ffffff;
+        }
+
+        /* Conteo descendente */
+        #countdown-text {
+            font-size: 12rem;
+            font-weight: 800;
+            color: #7b2cbf;
+            animation: pop 0.8s ease-out infinite;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+
+        /* Barra Superior (Header) */
+        .header {
+            width: 95%;
+            max-width: 1400px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: absolute;
+            top: 25px;
+        }
+
+        /* Píldora de Ronda */
+        .round-pill {
+            display: flex;
+            align-items: center;
+            border: 5px solid #7b2cbf;
+            border-radius: 50px;
+            background: white;
+            overflow: hidden;
+            height: 75px;
+        }
+
+        .round-label {
+            color: #7b2cbf;
+            font-size: 2rem;
+            font-weight: 800;
+            padding: 0 20px 0 30px;
+        }
+
+        .round-num {
+            background-color: #7b2cbf;
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 800;
+            width: 75px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        /* Píldora de Temporizador */
+        .timer-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 5px solid #c1121f;
+            border-radius: 50px;
+            background: white;
+            padding: 5px 25px;
+            height: 85px;
+            gap: 15px;
+        }
+
+        .timer-num {
+            color: #ffb703;
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1;
+            min-width: 85px;
+            text-align: center;
+        }
+
+        .timer-sec {
+            background-color: #ffb703;
+            color: white;
+            font-size: 2rem;
+            font-weight: 800;
+            width: 55px;
+            height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        /* Vidas (Corazones) */
+        .lives-container {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .heart-img {
+            width: 65px;
+            height: 65px;
+            object-fit: contain;
+        }
+
+        /* Contenedor de Imágenes */
+        #game-area {
+            width: 95%;
+            max-width: 1400px;
+            margin-top: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 35px;
+        }
+
+        .cards-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .card {
+            border: 10px solid #ffb703;
+            border-radius: 30px;
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            overflow: hidden;
+            padding: 10px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+        }
+
+        .card:hover {
+            transform: scale(1.04);
+        }
+
+        .card img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .size-normal { width: 220px; height: 220px; }
+        .size-medium { width: 195px; height: 195px; }
+        .size-small  { width: 175px; height: 175px; }
+
+        .card.missing-revealed {
+            border-color: #2b9348;
+            box-shadow: 0 0 25px rgba(43, 147, 72, 0.5);
+            transform: scale(1.1);
+            z-index: 10;
+        }
+
+        /* Botones de Respuesta */
+        #options-container {
+            display: flex;
+            justify-content: center;
+            gap: 35px;
+            flex-wrap: wrap;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .option-btn {
+            background-color: #ffffff;
+            border-radius: 50px;
+            padding: 18px 40px;
+            min-width: 280px;
+            max-width: 420px;
+            font-size: 2.2rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.15s, background-color 0.2s;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-4px);
+        }
+
+        .option-btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-blue {
+            border: 5px solid #0077b6;
+            color: #0077b6;
+        }
+        .btn-purple {
+            border: 5px solid #7b2cbf;
+            color: #7b2cbf;
+        }
+        .btn-green {
+            border: 5px solid #6a994e;
+            color: #6a994e;
+        }
+
+        /* Botón Siguiente / Misma Ronda */
+        #next-round-btn {
+            display: none;
+            background-color: #7b2cbf;
+            color: white;
+            border: 6px solid white;
+            border-radius: 50px;
+            padding: 18px 50px;
+            font-size: 2.5rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            transition: transform 0.2s, background-color 0.2s;
+            margin-top: 15px;
+        }
+
+        #next-round-btn:hover {
+            transform: scale(1.06);
+        }
+
+        #next-round-btn.retry-mode {
+            background-color: #c1121f;
+        }
+
+        /* Pantalla de Game Over / Victoria */
+        .end-screen-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 30px;
+            max-width: 960px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 45px 50px;
+            border-radius: 40px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.18);
+        }
+
+        .sad-face {
+            font-size: 9rem;
+        }
+
+        .end-message {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: #c1121f;
+            line-height: 1.35;
+        }
+
+        .victory-message {
+            color: #1d3557;
+            font-size: 2.4rem;
+        }
+
+        .play-again-btn {
+            background-color: #ffb703;
+            color: #ffffff;
+            border: none;
+            border-radius: 50px;
+            padding: 20px 55px;
+            font-size: 2rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(255, 183, 3, 0.4);
+            transition: transform 0.2s;
+        }
+
+        .play-again-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .hint-text {
+            font-size: 1.2rem;
+            color: #666;
+            font-weight: 700;
+            margin-top: -15px;
+        }
+
+        /* Fondos de estado */
+        body.flash-yellow { background-color: #ffd60a; }
+        body.flash-green  { background-color: #70e000; }
+        body.flash-red    { background-color: #ff4d6d; }
+
+        /* Fondo arcoíris para victoria */
+        body.rainbow-bg {
+            background: linear-gradient(270deg, #ff595e, #ffca3a, #8ac926, #1982c4, #6a4c93, #ff595e);
+            background-size: 1200% 1200%;
+            animation: rainbowShift 6s ease infinite;
+        }
+
+        @keyframes rainbowShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Lienzo de confeti */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            display: none;
+        }
+
+        #confetti-canvas.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Pantalla 1: Inicio -->
+    <div id="start-screen" class="screen active">
+        <button id="start-btn">スタート</button>
+    </div>
+
+    <!-- Pantalla 2: Conteo -->
+    <div id="countdown-screen" class="screen">
+        <div id="countdown-text">3</div>
+    </div>
+
+    <!-- Pantalla 3: Juego -->
+    <div id="game-screen" class="screen">
+        <div class="header">
+            <div class="round-pill">
+                <span class="round-label">RONDA</span>
+                <span id="round-number" class="round-num">1</span>
+            </div>
+
+            <div class="timer-pill">
+                <span id="timer-display" class="timer-num">40</span>
+                <span class="timer-sec">秒</span>
+            </div>
+
+            <div id="lives-container" class="lives-container"></div>
+        </div>
+
+        <div id="game-area">
+            <div id="cards-grid" class="cards-grid"></div>
+            <div id="options-container"></div>
+            <div id="hint-text" class="hint-text"></div>
+            <button id="next-round-btn">RONDA 2</button>
+        </div>
+    </div>
+
+    <!-- Pantalla 4: Fin del Juego (Derrota) -->
+    <div id="gameover-screen" class="screen">
+        <div class="end-screen-content">
+            <div class="sad-face">😢</div>
+            <div class="end-message">ERES UN GRAN PERDEDOR, PIENSA DOS VECES ANTES DE JUGAR DE NUEVO</div>
+            <button class="play-again-btn" onclick="resetGame()">Jugar de nuevo</button>
+        </div>
+    </div>
+
+    <!-- Pantalla 5: Victoria -->
+    <div id="victory-screen" class="screen">
+        <div class="end-screen-content">
+            <div class="sad-face">🎉🏆</div>
+            <div class="end-message victory-message">じょうずですね！ERES UN GANADOR, SIGUE CON TU VIDA, VAS MUY BIEN. FELICIDADES～おめでとう！</div>
+            <button class="play-again-btn" onclick="resetGame()">Jugar de nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        const ITEMS = [
+            { ja: 'にく', romaji: 'niku' },
+            { ja: 'さかな', romaji: 'sakana' },
+            { ja: 'やさい', romaji: 'yasai' },
+            { ja: 'くだもの', romaji: 'kudamono' },
+            { ja: 'たまご', romaji: 'tamago' },
+            { ja: 'パン', romaji: 'pan' },
+            { ja: 'みそしる', romaji: 'misoshiru' },
+            { ja: 'ごはん', romaji: 'gohan' },
+            { ja: 'コーヒー', romaji: 'koohii' },
+            { ja: 'こうちゃ', romaji: 'koocha' },
+            { ja: 'ぎゅうにゅう', romaji: 'gyuunyuu' },
+            { ja: 'おちゃ', romaji: 'ocha' },
+            { ja: 'ジュース', romaji: 'juusu' },
+            { ja: 'みず', romaji: 'mizu' },
+            { ja: 'カレー', romaji: 'karee' },
+            { ja: 'ハンバーガー', romaji: 'hanbaagaa' },
+            { ja: 'うどん', romaji: 'udon' },
+            { ja: 'そば', romaji: 'soba' },
+            { ja: 'ピザ', romaji: 'piza' },
+            { ja: 'すし', romaji: 'sushi' },
+            { ja: 'ラーメン', romaji: 'raamen' },
+            { ja: 'ホットドッグ', romaji: 'hottodoggu' },
+            { ja: 'フライドポテト', romaji: 'furaidopoteto' },
+            { ja: 'コーラ', romaji: 'koora' }
+        ];
+
+        const ROUNDS_CONFIG = [
+            { total: 5 },
+            { total: 6 },
+            { total: 6 },
+            { total: 8 },
+            { total: 10 }
+        ];
+
+        let currentRound = 1;
+        let lives = 3;
+        let timerInterval = null;
+        let timeLeft = 40;
+        let roundItems = [];
+        let missingItem = null;
+        let remainingItems = [];
+        let canClickAnswer = false;
+
+        const screens = {
+            start: document.getElementById('start-screen'),
+            countdown: document.getElementById('countdown-screen'),
+            game: document.getElementById('game-screen'),
+            gameover: document.getElementById('gameover-screen'),
+            victory: document.getElementById('victory-screen')
+        };
+
+        const countdownText = document.getElementById('countdown-text');
+        const roundNumberEl = document.getElementById('round-number');
+        const timerDisplayEl = document.getElementById('timer-display');
+        const livesContainerEl = document.getElementById('lives-container');
+        const cardsGridEl = document.getElementById('cards-grid');
+        const optionsContainerEl = document.getElementById('options-container');
+        const nextRoundBtn = document.getElementById('next-round-btn');
+        const hintTextEl = document.getElementById('hint-text');
+
+        // Confeti
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiPieces = [];
+        let confettiAnimationId = null;
+
+        function resizeConfettiCanvas() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfettiCanvas);
+        resizeConfettiCanvas();
+
+        function startConfetti() {
+            const colors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff70a6', '#ffffff'];
+            confettiPieces = Array.from({ length: 160 }, () => ({
+                x: Math.random() * confettiCanvas.width,
+                y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+                w: 10 + Math.random() * 12,
+                h: 6 + Math.random() * 10,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speedY: 2.5 + Math.random() * 4.5,
+                speedX: -2 + Math.random() * 4,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: -0.12 + Math.random() * 0.24
+            }));
+
+            confettiCanvas.classList.add('active');
+            cancelAnimationFrame(confettiAnimationId);
+
+            function drawConfetti() {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                confettiPieces.forEach(p => {
+                    p.x += p.speedX;
+                    p.y += p.speedY;
+                    p.rotation += p.rotationSpeed;
+
+                    if (p.y > confettiCanvas.height + 20) {
+                        p.y = -20;
+                        p.x = Math.random() * confettiCanvas.width;
+                    }
+
+                    confettiCtx.save();
+                    confettiCtx.translate(p.x, p.y);
+                    confettiCtx.rotate(p.rotation);
+                    confettiCtx.fillStyle = p.color;
+                    confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    confettiCtx.restore();
+                });
+
+                confettiAnimationId = requestAnimationFrame(drawConfetti);
+            }
+
+            drawConfetti();
+        }
+
+        function stopConfetti() {
+            cancelAnimationFrame(confettiAnimationId);
+            confettiCanvas.classList.remove('active');
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSuccessSound() {
+            const now = audioCtx.currentTime;
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(523.25, now);
+            osc1.frequency.setValueAtTime(659.25, now + 0.12);
+            osc1.frequency.setValueAtTime(783.99, now + 0.24);
+            osc1.frequency.setValueAtTime(1046.50, now + 0.36);
+
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(523.25, now);
+            osc2.frequency.setValueAtTime(1046.50, now + 0.36);
+
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.9);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 0.9);
+            osc2.stop(now + 0.9);
+        }
+
+        function playFailSound() {
+            const now = audioCtx.currentTime;
+            const notes = [311.13, 293.66, 277.18, 261.63];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.3);
+                if (idx === 3) {
+                    osc.frequency.linearRampToValueAtTime(freq - 15, now + idx * 0.3 + 0.7);
+                }
+                gain.gain.setValueAtTime(0.18, now + idx * 0.3);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.3 + (idx === 3 ? 0.8 : 0.28));
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + idx * 0.3);
+                osc.stop(now + idx * 0.3 + (idx === 3 ? 0.85 : 0.29));
+            });
+        }
+
+        function playWordAudio(romaji) {
+            const audio = new Audio(`${romaji}.mp3`);
+            audio.play().catch(err => console.warn(`No se pudo reproducir ${romaji}.mp3:`, err));
+        }
+
+        function showScreen(name) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[name].classList.add('active');
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function renderLives() {
+            livesContainerEl.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const img = document.createElement('img');
+                img.className = 'heart-img';
+                img.src = i < lives ? 'image_08cd8d.png' : 'image_08cd4b.png';
+                img.alt = i < lives ? 'Vida' : 'Vida perdida';
+                livesContainerEl.appendChild(img);
+            }
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            currentRound = 1;
+            lives = 3;
+            stopConfetti();
+            startCountdown();
+        });
+
+        nextRoundBtn.addEventListener('click', () => {
+            document.body.className = '';
+            nextRoundBtn.classList.remove('retry-mode');
+            startCountdown();
+        });
+
+        function resetGame() {
+            document.body.className = '';
+            nextRoundBtn.classList.remove('retry-mode');
+            stopConfetti();
+            clearInterval(timerInterval);
+            currentRound = 1;
+            lives = 3;
+            showScreen('start');
+        }
+
+        function startCountdown() {
+            showScreen('countdown');
+            document.body.className = '';
+            let count = 3;
+            countdownText.textContent = count;
+
+            const cdInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownText.textContent = count;
+                } else {
+                    clearInterval(cdInterval);
+                    startMemorizePhase();
+                }
+            }, 900);
+        }
+
+        function getCardSizeClass(count) {
+            if (count <= 5) return 'size-normal';
+            if (count <= 8) return 'size-medium';
+            return 'size-small';
+        }
+
+        function renderCards(items, highlightMissing = false) {
+            cardsGridEl.innerHTML = '';
+            const sizeClass = getCardSizeClass(items.length);
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `card ${sizeClass}`;
+                if (highlightMissing && item.romaji === missingItem.romaji) {
+                    card.classList.add('missing-revealed');
+                }
+
+                const img = document.createElement('img');
+                img.src = `${item.romaji}.png`;
+                img.alt = item.ja;
+
+                card.appendChild(img);
+                card.addEventListener('click', () => {
+                    playWordAudio(item.romaji);
+                });
+                cardsGridEl.appendChild(card);
+            });
+        }
+
+        function startMemorizePhase() {
+            showScreen('game');
+            document.body.className = '';
+            canClickAnswer = false;
+
+            roundNumberEl.textContent = currentRound;
+            renderLives();
+            optionsContainerEl.innerHTML = '';
+            nextRoundBtn.style.display = 'none';
+            nextRoundBtn.classList.remove('retry-mode');
+            hintTextEl.textContent = '¡Memoriza las imágenes! (Haz clic en una imagen para escuchar su nombre)';
+
+            const count = ROUNDS_CONFIG[currentRound - 1].total;
+            roundItems = shuffleArray(ITEMS).slice(0, count);
+            renderCards(roundItems);
+
+            startTimer(40, () => {
+                triggerYellowTransition();
+            });
+        }
+
+        function startTimer(seconds, onComplete) {
+            clearInterval(timerInterval);
+            timeLeft = seconds;
+            timerDisplayEl.textContent = timeLeft;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplayEl.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    onComplete();
+                }
+            }, 1000);
+        }
+
+        function triggerYellowTransition() {
+            document.body.className = 'flash-yellow';
+            cardsGridEl.innerHTML = '';
+
+            setTimeout(() => {
+                document.body.className = '';
+                startAnswerPhase();
+            }, 1000);
+        }
+
+        function startAnswerPhase() {
+            canClickAnswer = true;
+
+            const shuffledRound = shuffleArray(roundItems);
+            missingItem = shuffledRound[0];
+            remainingItems = shuffledRound.slice(1);
+
+            renderCards(remainingItems);
+            hintTextEl.textContent = '1 clic: escuchar audio | Doble clic: elegir respuesta';
+
+            const usedRomajis = new Set(roundItems.map(i => i.romaji));
+            const distractorsPool = ITEMS.filter(i => !usedRomajis.has(i.romaji));
+            const distractors = shuffleArray(distractorsPool).slice(0, 2);
+            const options = shuffleArray([missingItem, ...distractors]);
+
+            const btnColors = ['btn-blue', 'btn-purple', 'btn-green'];
+            optionsContainerEl.innerHTML = '';
+
+            options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `option-btn ${btnColors[idx % 3]}`;
+                btn.textContent = opt.ja;
+
+                btn.addEventListener('click', () => {
+                    if (!canClickAnswer) return;
+                    playWordAudio(opt.romaji);
+                });
+
+                btn.addEventListener('dblclick', () => {
+                    if (!canClickAnswer) return;
+                    handleAnswer(opt.romaji === missingItem.romaji);
+                });
+
+                optionsContainerEl.appendChild(btn);
+            });
+
+            startTimer(40, () => {
+                if (canClickAnswer) {
+                    handleAnswer(false);
+                }
+            });
+        }
+
+        function handleAnswer(isCorrect) {
+            canClickAnswer = false;
+            clearInterval(timerInterval);
+            hintTextEl.textContent = '';
+
+            const midIndex = Math.floor(remainingItems.length / 2);
+            const revealedItems = [...remainingItems];
+            revealedItems.splice(midIndex, 0, missingItem);
+            renderCards(revealedItems, true);
+
+            if (isCorrect) {
+                document.body.className = 'flash-green';
+                playSuccessSound();
+
+                if (currentRound >= ROUNDS_CONFIG.length) {
+                    setTimeout(() => {
+                        document.body.className = 'rainbow-bg';
+                        startConfetti();
+                        showScreen('victory');
+                    }, 2200);
+                } else {
+                    currentRound++;
+                    nextRoundBtn.classList.remove('retry-mode');
+                    nextRoundBtn.textContent = `RONDA ${currentRound}`;
+                    nextRoundBtn.style.display = 'block';
+                }
+            } else {
+                lives--;
+                renderLives();
+                document.body.className = 'flash-red';
+                playFailSound();
+
+                if (lives <= 0) {
+                    setTimeout(() => {
+                        document.body.className = '';
+                        showScreen('gameover');
+                    }, 2000);
+                } else {
+                    nextRoundBtn.classList.add('retry-mode');
+                    nextRoundBtn.textContent = 'MISMA RONDA';
+                    nextRoundBtn.style.display = 'block';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
